@@ -1,16 +1,21 @@
 # Copyright (c) Meta Platforms, Inc. and affiliates
 
 """
-This visualizer requires matplotlib to be installed.
+Schedule Visualizer for Pipeline Parallelism
+
+This module provides utilities to visualize pipeline schedules using matplotlib.
+
+Dependencies:
+    - matplotlib
 
 Example usage:
-
-ops = get_schedule_ops("InterleavedZeroBubble", 4, 8)
-visualize_schedule(ops, "test.png")
+    ops = get_schedule_ops("InterleavedZeroBubble", 4, 8)
+    visualize_schedule(ops, "test.png")
 """
 
 from typing import Optional, Union
 from unittest import mock
+from dataclasses import dataclass
 
 from torch.distributed.pipelining.schedules import (
     _Action,
@@ -80,19 +85,14 @@ def get_schedule_ops(
     return all_actions
 
 
+@dataclass
 class _ComputationTypeColor:
-    def __init__(
-        self,
-        color: str,
-        text: str = "",
-        width: int = 1,
-    ):
-        self.color = color
-        self.width = width
-        self.text = text
+    color: str
+    text: str = ""
+    width: int = 1
 
 
-# Update the mapping to use _ComputationTypeColor instances
+# Mapping computation types to color and label for visualization
 action_type_to_color_mapping = {
     _ComputationType.FORWARD: _ComputationTypeColor("blue", "Forward"),
     _ComputationType.BACKWARD_INPUT: _ComputationTypeColor("teal", "Backward Input"),
@@ -110,9 +110,11 @@ def visualize_schedule(
     The actions are represented as rectangles with different colors based on their computation type.
     The filename is optional and if provided, the plot will be saved to that file.
     """
-
-    import matplotlib.pyplot as plt
-    from matplotlib.patches import Rectangle
+    try:
+        import matplotlib.pyplot as plt
+        from matplotlib.patches import Rectangle
+    except ImportError as e:
+        raise ImportError("matplotlib is required for visualization. Please install it.") from e
 
     plt.rcParams["font.family"] = (
         "DejaVu Sans"  # or any other font available on your system
